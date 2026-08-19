@@ -4,15 +4,12 @@ Implements the agent logic with tools and prompting.
 """
 
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_core.tools import Tool
+from langchain.agents import create_agent
 from tools import (
     get_current_time, calculate, get_weather_info, 
     search_knowledge_base, format_json
 )
 from config import MODEL_NAME, TEMPERATURE, MAX_TOKENS, VERBOSE
-import json
 
 
 class GeminiAIAgent:
@@ -59,27 +56,12 @@ class GeminiAIAgent:
         self.agent = self._create_agent()
     
     def _create_agent(self):
-        """Create and configure the agent with prompt template."""
-        # Define the prompt template
-        prompt = ChatPromptTemplate.from_messages([
-            ("system", self.system_prompt),
-            ("human", "{input}"),
-            MessagesPlaceholder(variable_name="agent_scratchpad"),
-        ])
-        
-        # Create the tool-calling agent
-        agent = create_tool_calling_agent(self.llm, self.tools, prompt)
-        
-        # Wrap with agent executor for tool invocation
-        executor = AgentExecutor(
-            agent=agent,
+        """Create and configure the agent using the LangChain 1.x API."""
+        return create_agent(
+            model=self.llm,
             tools=self.tools,
-            verbose=VERBOSE,
-            max_iterations=10,  # Prevent infinite loops
-            early_stopping_method="force",  # Stop if max iterations reached
+            system_prompt=self.system_prompt,
         )
-        
-        return executor
     
     def run(self, query: str) -> dict:
         """
@@ -92,14 +74,21 @@ class GeminiAIAgent:
             Dictionary containing the result and metadata
         """
         try:
-            result = self.agent.invoke({"input": query})
+            result = self.agent.invoke({
+                "messages": [{"role": "user", "content": query}]
+            })
+            messages = result.get("messages", [])
+            response = messages[-1].content if messages else "No response generated"
             return {
                 "success": True,
                 "query": query,
-                "response": result.get("output", "No response generated"),
+                "response": response,
                 "metadata": {
                     "model": MODEL_NAME,
-                    "tool_calls": result.get("tool_calls_count", 0),
+                    "tool_calls": sum(
+                        len(getattr(message, "tool_calls", []))
+                        for message in messages
+                    ),
                 }
             }
         except Exception as e:
