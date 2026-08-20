@@ -27,7 +27,6 @@ class GeminiAIAgent:
         # Initialize the Gemini model
         self.llm = ChatGoogleGenerativeAI(
             model=MODEL_NAME,
-            temperature=TEMPERATURE,
             max_tokens=MAX_TOKENS,
         )
         

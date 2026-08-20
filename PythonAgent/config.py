@@ -15,7 +15,7 @@ if not GOOGLE_API_KEY:
     raise ValueError("GOOGLE_API_KEY environment variable is not set. Please add it to .env file.")
 
 # Model Configuration
-MODEL_NAME = "gemini-pro"  # or "gemini-1.5-pro" for latest version
+MODEL_NAME = "gemini-3.6-flash"  # or "gemini-1.5-pro" for latest version
 TEMPERATURE = 0.7  # Controls randomness (0-1)
 MAX_TOKENS = 1024  # Maximum tokens in response
 
